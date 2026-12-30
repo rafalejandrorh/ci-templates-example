@@ -1,6 +1,0 @@
-apiVersion: v2
-name: otra-symfony
-description: Chart GitOps del segundo consumidor de plantillas
-type: application
-version: 0.1.0
-appVersion: "1.0.0"

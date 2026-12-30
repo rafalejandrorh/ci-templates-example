@@ -1,0 +1,6 @@
+apiVersion: v2
+name: app-gitflow
+description: Chart GitOps del ejemplo GitFlow (desarrollo, QA, staging y producción)
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

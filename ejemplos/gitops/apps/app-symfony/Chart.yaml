@@ -1,6 +1,0 @@
-apiVersion: v2
-name: app-symfony
-description: Chart GitOps de la aplicación Symfony de ejemplo
-type: application
-version: 0.1.0
-appVersion: "1.0.0"

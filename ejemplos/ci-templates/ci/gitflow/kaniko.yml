@@ -1,0 +1,153 @@
+# Publica CI_REGISTRY_IMAGE:$CI_COMMIT_SHA, o reutiliza esa imagen si el SHA ya existe.
+# En release/* retaggea ese SHA como RC1, RC2, ... sin reconstruir.
+# SonarQube Community solo corre en la rama por defecto: el needs es optional.
+# En merge request el build deja lista la imagen por si alguien promociona desarrollo a mano.
+
+check-image:
+  stage: build
+  image: alpine:3.20
+  tags:
+    - docker
+  needs:
+    - job: phpunit
+    - job: sonarqube-check
+      optional: true
+  before_script:
+    - apk add --no-cache curl
+  script:
+    - |
+      code=$(curl -sS -o /dev/null -w "%{http_code}" \
+        -u "${CI_REGISTRY_USER}:${CI_REGISTRY_PASSWORD}" \
+        -H "Accept: application/vnd.docker.distribution.manifest.v2+json" \
+        "https://${CI_REGISTRY}/v2/${CI_PROJECT_PATH}/manifests/${CI_COMMIT_SHA}" || true)
+      if [ "$code" = "200" ]; then
+        echo "IMAGE_EXISTS=true" > image.env
+        echo "imagen ${CI_REGISTRY_IMAGE}:${CI_COMMIT_SHA} ya publicada"
+      elif [ "$code" = "404" ]; then
+        echo "IMAGE_EXISTS=false" > image.env
+        echo "hay que construir ${CI_REGISTRY_IMAGE}:${CI_COMMIT_SHA}"
+      else
+        echo "no se pudo consultar el registry (HTTP ${code})"
+        exit 1
+      fi
+  artifacts:
+    reports:
+      dotenv: image.env
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_COMMIT_BRANCH == "develop"
+    - if: $CI_COMMIT_BRANCH =~ /^release\//
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+build-image:
+  stage: build
+  tags:
+    - docker
+  image:
+    name: ghcr.io/osscontainertools/kaniko:debug
+    entrypoint: [""]
+  needs:
+    - job: check-image
+      artifacts: true
+    - job: phpunit
+    - job: sonarqube-check
+      optional: true
+  script:
+    - |
+      if [ "${IMAGE_EXISTS}" = "true" ]; then
+        echo "reutilizando ${CI_REGISTRY_IMAGE}:${CI_COMMIT_SHA}"
+        exit 0
+      fi
+    - /kaniko/executor
+      --context "${CI_PROJECT_DIR}"
+      --dockerfile "${CI_PROJECT_DIR}/Dockerfile"
+      --destination "${CI_REGISTRY_IMAGE}:${CI_COMMIT_SHA}"
+      --destination "${CI_REGISTRY_IMAGE}:${CI_COMMIT_SHORT_SHA}"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_COMMIT_BRANCH == "develop"
+    - if: $CI_COMMIT_BRANCH =~ /^release\//
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+tag-rc:
+  stage: build
+  image: alpine:3.20
+  tags:
+    - docker
+  needs:
+    - job: build-image
+  before_script:
+    - apk add --no-cache curl jq
+  script:
+    - |
+      set -eu
+      registry_url="https://${CI_REGISTRY}/v2/${CI_PROJECT_PATH}"
+      accept="application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.index.v1+json"
+      digest_of() {
+        headers=$(mktemp)
+        curl -sS -D "$headers" -o /dev/null \
+          -u "${CI_REGISTRY_USER}:${CI_REGISTRY_PASSWORD}" \
+          -H "Accept: ${accept}" \
+          "${registry_url}/manifests/$1"
+        tr -d '\r' < "$headers" | awk 'tolower($1) == "docker-content-digest:" { print $2 }'
+      }
+      sha_digest=$(digest_of "${CI_COMMIT_SHA}")
+      test -n "$sha_digest"
+      tags=$(curl -sS -u "${CI_REGISTRY_USER}:${CI_REGISTRY_PASSWORD}" "${registry_url}/tags/list?n=10000" | jq -r '.tags[]?')
+      existing=""
+      max=0
+      for tag in $tags; do
+        case "$tag" in
+          RC[0-9]*)
+            number=${tag#RC}
+            case "$number" in
+              *[!0-9]*) continue ;;
+            esac
+            if [ "$number" -gt "$max" ]; then
+              max=$number
+            fi
+            tag_digest=$(digest_of "$tag")
+            if [ "$tag_digest" = "$sha_digest" ]; then
+              existing=$tag
+            fi
+            ;;
+        esac
+      done
+      if [ -n "$existing" ]; then
+        RC_TAG=$existing
+        echo "este SHA ya está publicado como ${RC_TAG}"
+      else
+        RC_TAG="RC$((max + 1))"
+        headers=$(mktemp)
+        manifest=$(mktemp)
+        curl -sS -D "$headers" -o "$manifest" \
+          -u "${CI_REGISTRY_USER}:${CI_REGISTRY_PASSWORD}" \
+          -H "Accept: ${accept}" \
+          "${registry_url}/manifests/${CI_COMMIT_SHA}"
+        content_type=$(tr -d '\r' < "$headers" | awk 'tolower($1) == "content-type:" { print $2 }')
+        test -n "$content_type"
+        code=$(curl -sS -o /dev/null -w "%{http_code}" \
+          -X PUT \
+          -u "${CI_REGISTRY_USER}:${CI_REGISTRY_PASSWORD}" \
+          -H "Content-Type: ${content_type}" \
+          --data-binary "@${manifest}" \
+          "${registry_url}/manifests/${RC_TAG}")
+        echo "$code" | grep -Eq '200|201'
+        echo "retag ${CI_COMMIT_SHA} -> ${RC_TAG}"
+      fi
+      echo "RC_TAG=${RC_TAG}" > rc.env
+  artifacts:
+    reports:
+      dotenv: rc.env
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_COMMIT_BRANCH =~ /^release\//

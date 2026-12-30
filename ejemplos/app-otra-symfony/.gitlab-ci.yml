@@ -1,9 +1,0 @@
-include:
-  - project: "infra/ci-templates"
-    ref: "v1.0.0"
-    file: "/ci/symfony-argocd.yml"
-    inputs:
-      php_image: "php:8.3-cli"
-      gitops_app_path: "apps/otra-symfony"
-      staging_url: "https://staging.otra.ejemplo.tld"
-      production_url: "https://otra.ejemplo.tld"

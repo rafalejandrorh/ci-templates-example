@@ -8,16 +8,13 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = [
-    ROOT / "ci" / "workflow.yml",
-    ROOT / "ci" / "php-symfony.yml",
-    ROOT / "ci" / "sonarqube.yml",
-    ROOT / "ci" / "kaniko.yml",
-    ROOT / "ci" / "gitops-promote.yml",
-    ROOT / "ci" / "symfony-argocd.yml",
-    ROOT / "ci" / "gitops-promote-cuatro-ambientes.yml",
-    ROOT / "ci" / "symfony-argocd-cuatro-ambientes.yml",
-    ROOT / "templates" / "symfony-argocd.yml",
-    ROOT / "templates" / "symfony-argocd-cuatro-ambientes.yml",
+    ROOT / "ci" / "gitflow" / "workflow.yml",
+    ROOT / "ci" / "gitflow" / "php-symfony.yml",
+    ROOT / "ci" / "gitflow" / "sonarqube.yml",
+    ROOT / "ci" / "gitflow" / "kaniko.yml",
+    ROOT / "ci" / "gitflow" / "gitops-promote.yml",
+    ROOT / "ci" / "gitflow" / "pipeline.yml",
+    ROOT / "templates" / "symfony-argocd-gitflow.yml",
 ]
 
 

@@ -1,0 +1,24 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: app-gitflow-qa
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://gitlab.ejemplo.tld/infra/gitops.git
+    targetRevision: main
+    path: apps/app-gitflow
+    helm:
+      valueFiles:
+        - values.yaml
+        - values-qa.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: qa
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

@@ -1,28 +1,26 @@
 # infra/ci-templates
 
-Repositorio central de plantillas GitLab CI para aplicaciones Symfony que publican imagen y promocionan GitOps.
+Repositorio central de plantillas GitLab CI para el flujo GitFlow: Symfony, Kaniko, GitOps y Argo CD.
 
 Copia **esta carpeta** a un proyecto GitLab propio. No la dejes dentro del repo de la aplicación.
 
 ## Contenido
 
 ```
-ci/workflow.yml                         workflow, stages y tags del runner
-ci/php-symfony.yml                      lint PHP-CS-Fixer y PHPUnit + Clover
-ci/sonarqube.yml                        análisis en la rama por defecto
-ci/kaniko.yml                           build y push de la imagen
-ci/gitops-promote.yml                   promoción staging / producción
-ci/symfony-argocd.yml                   pipeline completo (include:project)
-ci/gitops-promote-cuatro-ambientes.yml  promoción desarrollo → QA → staging → producción
-ci/symfony-argocd-cuatro-ambientes.yml  pipeline de cuatro ambientes
-templates/symfony-argocd.yml            el mismo pipeline como componente
-templates/symfony-argocd-cuatro-ambientes.yml
+ci/gitflow/
+  pipeline.yml         punto de entrada (include:project)
+  workflow.yml         develop, release/*, rama por defecto, tags
+  php-symfony.yml      lint y PHPUnit
+  sonarqube.yml        análisis en la rama por defecto
+  kaniko.yml           build o reutilización por SHA; retag RC en release/*
+  gitops-promote.yml   promote según la rama; SHA o RC
+templates/symfony-argocd-gitflow.yml   el mismo pipeline como componente
 ```
 
 ## Publicar una versión
 
 ```sh
-git tag -a v1.0.0 -m "pipeline Symfony + Argo CD"
+git tag -a v1.0.0 -m "pipeline GitFlow Symfony + Argo CD"
 git push origin v1.0.0
 ```
 
@@ -34,22 +32,26 @@ Protege los tags `v*`. Los consumidores deben incluir `ref: "v1.0.0"` o un SHA, 
 include:
   - project: "infra/ci-templates"
     ref: "v1.0.0"
-    file: "/ci/symfony-argocd.yml"
+    file: "/ci/gitflow/pipeline.yml"
     inputs:
-      gitops_app_path: "apps/app-symfony"
-      staging_url: "https://staging.app.ejemplo.tld"
-      production_url: "https://app.ejemplo.tld"
+      gitops_app_path: "apps/app-gitflow"
+      development_url: "https://development.gitflow.ejemplo.tld"
+      qa_url: "https://qa.gitflow.ejemplo.tld"
+      staging_url: "https://staging.gitflow.ejemplo.tld"
+      production_url: "https://gitflow.ejemplo.tld"
 ```
 
 ## Consumo como componente
 
 ```yaml
 include:
-  - component: $CI_SERVER_FQDN/infra/ci-templates/symfony-argocd@1.0.0
+  - component: $CI_SERVER_FQDN/infra/ci-templates/symfony-argocd-gitflow@1.0.0
     inputs:
-      gitops_app_path: "apps/app-symfony"
-      staging_url: "https://staging.app.ejemplo.tld"
-      production_url: "https://app.ejemplo.tld"
+      gitops_app_path: "apps/app-gitflow"
+      development_url: "https://development.gitflow.ejemplo.tld"
+      qa_url: "https://qa.gitflow.ejemplo.tld"
+      staging_url: "https://staging.gitflow.ejemplo.tld"
+      production_url: "https://gitflow.ejemplo.tld"
 ```
 
 El componente se puede usar en cuanto existe el tag. Publicarlo en el CI/CD Catalog es opcional.
@@ -60,9 +62,10 @@ El componente se puede usar en cuanto existe el tag. Publicarlo en el CI/CD Cata
 | --- | --- | --- |
 | `php_image` | `php:8.3-cli` | Imagen de lint y test |
 | `gitops_app_path` | (obligatorio) | Carpeta del chart en `infra/gitops` |
-| `staging_url` | (obligatorio en el pipeline de 2 ambientes) | URL del environment staging |
+| `development_url` | (obligatorio) | URL del environment development |
+| `qa_url` | (obligatorio) | URL del environment QA |
+| `staging_url` | (obligatorio) | URL del environment staging |
 | `production_url` | (obligatorio) | URL del environment production |
-| `development_url` / `qa_url` | solo en la variante de 4 ambientes | URLs de esos environments |
 
 ## Variables que el pipeline espera
 

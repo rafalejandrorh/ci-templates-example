@@ -1,0 +1,10 @@
+include:
+  - project: "infra/ci-templates"
+    ref: "v1.0.0"
+    file: "/ci/gitflow/pipeline.yml"
+    inputs:
+      gitops_app_path: "apps/app-gitflow"
+      development_url: "https://development.gitflow.ejemplo.tld"
+      qa_url: "https://qa.gitflow.ejemplo.tld"
+      staging_url: "https://staging.gitflow.ejemplo.tld"
+      production_url: "https://gitflow.ejemplo.tld"
