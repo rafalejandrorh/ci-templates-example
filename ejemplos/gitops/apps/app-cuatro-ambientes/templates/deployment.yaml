@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Chart.Name }}
+  labels:
+    app: {{ .Chart.Name }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ .Chart.Name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Chart.Name }}
+    spec:
+      imagePullSecrets:
+        {{- toYaml .Values.imagePullSecrets | nindent 8 }}
+      initContainers:
+        - name: public-assets
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          command: ["sh", "-c", "mkdir -p /public-out && if [ -d /app/public ]; then cp -a /app/public/. /public-out/; fi"]
+          volumeMounts:
+            - name: public
+              mountPath: /public-out
+      containers:
+        - name: php
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          envFrom:
+            - secretRef:
+                name: {{ .Values.secretName }}
+          ports:
+            - containerPort: 9000
+          readinessProbe:
+            exec:
+              command: ["php", "bin/console", "about"]
+            initialDelaySeconds: 5
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: public
+              mountPath: /app/public
+        - name: nginx
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 80
+          volumeMounts:
+            - name: public
+              mountPath: /var/www/html/public
+            - name: nginx-config
+              mountPath: /etc/nginx/conf.d
+      volumes:
+        - name: public
+          emptyDir: {}
+        - name: nginx-config
+          configMap:
+            name: {{ .Chart.Name }}-nginx

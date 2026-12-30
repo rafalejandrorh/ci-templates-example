@@ -1,0 +1,9 @@
+# Alternativa: el mismo pipeline como componente versionado.
+# Copia este contenido a .gitlab-ci.yml si prefieres include:component.
+
+include:
+  - component: $CI_SERVER_FQDN/infra/ci-templates/symfony-argocd@1.0.0
+    inputs:
+      gitops_app_path: "apps/app-symfony"
+      staging_url: "https://staging.app.ejemplo.tld"
+      production_url: "https://app.ejemplo.tld"

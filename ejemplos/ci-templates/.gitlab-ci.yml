@@ -1,0 +1,19 @@
+# Pipeline del propio repo de plantillas.
+# No ejecuta el pipeline Symfony: valida que los YAML parsean y que
+# los archivos que los consumidores incluyen existen.
+
+stages:
+  - validate
+
+validate-templates:
+  stage: validate
+  image: python:3.12-alpine
+  tags:
+    - docker
+  script:
+    - pip install --quiet pyyaml
+    - python scripts/validate_templates.py
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG

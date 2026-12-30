@@ -1,0 +1,10 @@
+include:
+  - project: "infra/ci-templates"
+    ref: "v1.0.0"
+    file: "/ci/symfony-argocd-cuatro-ambientes.yml"
+    inputs:
+      gitops_app_path: "apps/app-cuatro-ambientes"
+      development_url: "https://development.app.ejemplo.tld"
+      qa_url: "https://qa.app.ejemplo.tld"
+      staging_url: "https://staging.app.ejemplo.tld"
+      production_url: "https://app.ejemplo.tld"

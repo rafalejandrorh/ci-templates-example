@@ -1,0 +1,23 @@
+# Publica CI_REGISTRY_IMAGE:$CI_COMMIT_SHA.
+# Kaniko no necesita Docker-in-Docker ni runner privileged.
+# Si el registry usa CA interna, añade el certificado a
+# /kaniko/ssl/certs/ca-certificates.crt.
+
+build-image:
+  stage: build
+  tags:
+    - docker
+  image:
+    name: ghcr.io/osscontainertools/kaniko:debug
+    entrypoint: [""]
+  needs:
+    - job: phpunit
+    - job: sonarqube-check
+  script:
+    - /kaniko/executor
+      --context "${CI_PROJECT_DIR}"
+      --dockerfile "${CI_PROJECT_DIR}/Dockerfile"
+      --destination "${CI_REGISTRY_IMAGE}:${CI_COMMIT_SHA}"
+      --destination "${CI_REGISTRY_IMAGE}:${CI_COMMIT_SHORT_SHA}"
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

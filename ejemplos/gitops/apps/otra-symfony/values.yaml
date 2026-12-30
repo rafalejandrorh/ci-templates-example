@@ -1,0 +1,19 @@
+replicaCount: 2
+image:
+  repository: registry.gitlab.ejemplo.tld/grupo/otra-symfony
+  tag: "replace-me"
+  pullPolicy: IfNotPresent
+imagePullSecrets:
+  - name: gitlab-registry
+secretName: otra-symfony-secrets
+service:
+  port: 80
+ingress:
+  enabled: true
+  host: otra.ejemplo.tld
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+migration:
+  enabled: true

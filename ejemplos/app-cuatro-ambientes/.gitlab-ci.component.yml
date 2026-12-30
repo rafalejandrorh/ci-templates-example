@@ -1,0 +1,8 @@
+include:
+  - component: $CI_SERVER_FQDN/infra/ci-templates/symfony-argocd-cuatro-ambientes@1.0.0
+    inputs:
+      gitops_app_path: "apps/app-cuatro-ambientes"
+      development_url: "https://development.app.ejemplo.tld"
+      qa_url: "https://qa.app.ejemplo.tld"
+      staging_url: "https://staging.app.ejemplo.tld"
+      production_url: "https://app.ejemplo.tld"

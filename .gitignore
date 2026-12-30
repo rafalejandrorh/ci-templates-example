@@ -1,0 +1,9 @@
+vendor/
+coverage/
+.sonar/
+.php-cs-fixer.cache
+.phpunit.result.cache
+*.pyc
+__pycache__/
+.idea/
+.vscode/

@@ -1,0 +1,5 @@
+replicaCount: 1
+image:
+  tag: "replace-me"
+ingress:
+  host: qa.app.ejemplo.tld
